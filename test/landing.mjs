@@ -61,7 +61,14 @@ try {
           .getAttribute("href");
         if (folder === "dist") assert.equal(dest, "./app.html");
         else {
-          assert.ok(dest.endsWith("#run-locally"));
+          assert.equal(
+            dest,
+            "https://github.com/Anhvu1107/clearsheet-reconcile#run-locally",
+          );
+          assert.equal(
+            await page.locator(".sign").getAttribute("href"),
+            "https://github.com/Anhvu1107/clearsheet-reconcile",
+          );
           assert.equal(await page.locator("a[href*='app.html']").count(), 0);
         }
         if (

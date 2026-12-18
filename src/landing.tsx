@@ -20,7 +20,8 @@ const vi = params.has("lang")
     navigator.language.startsWith("vi");
 const t = (en: string, vn: string) => (vi ? vn : en);
 document.documentElement.lang = t("en", "vi");
-const guide = "https://github.com/Anhvu1107/clearsheet-reconcile#run-locally";
+const source = "https://github.com/Anhvu1107/clearsheet-reconcile";
+const guide = source + "#run-locally";
 const publicPage = import.meta.env.MODE === "overview";
 const enter = publicPage ? guide : "./app.html";
 const flip = () => {
@@ -58,7 +59,7 @@ function Header() {
           >
             {t("VI", "EN")}
           </button>
-          <a className="sign" href={enter}>
+          <a className="sign" href={publicPage ? source : enter}>
             {publicPage ? t("Source", "Mã nguồn") : t("Sign in", "Đăng nhập")}
             <ArrowUpRight size={16} />
           </a>
@@ -74,7 +75,7 @@ function Foot() {
       <span>
         {t("Interactive preview · Sample data", "Xem thử · Dữ liệu mẫu")}
       </span>
-      <a href={guide}>
+      <a href={source}>
         GitHub <ArrowUpRight size={15} />
       </a>
     </footer>
@@ -90,8 +91,8 @@ function Landing() {
       <main className="wrap">
         <section className="statement">
           <h1>
-            {t("Every payment,", "Mỗi khoản thu,")}{" "}
-            <em>{t("accounted for.", "đều rõ ràng.")}</em>
+            {t("Every payment,", "Đối soát")}{" "}
+            <em>{t("accounted for.", "từng khoản thu.")}</em>
           </h1>
           <p>
             {t(

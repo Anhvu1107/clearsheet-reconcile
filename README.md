@@ -2,9 +2,9 @@
 
 A bank reconciliation workbench with CSV import, conservative matching and manual allocation.
 
-[Run locally](#run-locally) · [CI results](https://github.com/Anhvu1107/clearsheet-reconcile/actions/workflows/check.yml) · [Business rules](src/domain.ts) · [API tests](test/api.test.ts)
+[Explore Clearsheet](https://anhvu1107.github.io/clearsheet-reconcile/) · [Run locally](#run-locally) · [CI results](https://github.com/Anhvu1107/clearsheet-reconcile/actions/workflows/check.yml) · [Business rules](src/domain.ts) · [API tests](test/api.test.ts)
 
-[![Public overview](docs/landing.png)](#run-locally)
+[![Interactive Clearsheet overview](docs/landing.png)](https://anhvu1107.github.io/clearsheet-reconcile/)
 
 ## Inside the workspace
 
@@ -14,7 +14,7 @@ A bank reconciliation workbench with CSV import, conservative matching and manua
 
 Select Auto-match. Five of seven payments now match. Search for BNK-903. Two invoices share its amount. Allocate INV-415 manually, then inspect the exported ledger.
 
-Select the primary action on the overview to open the application, then create an account with an email and password to get your own private workspace. Save a change, sign out, restart the server and sign in again. The same SQLite file retains your changes.
+When running locally, select the primary action on the overview to open the application, then create an account with an email and password to get your own private workspace. Save a change, sign out, restart the server and sign in again. The same SQLite file retains your changes.
 
 [Sign-in preview](docs/login.png) · [Workspace isolation tests](test/email.test.ts) · [Persistence check](test/restart.mjs)
 

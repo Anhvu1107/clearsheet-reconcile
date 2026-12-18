@@ -434,3 +434,9 @@ article p {
     gap: 32px;
   }
 }
+
+html[lang="vi"] h1,
+html[lang="vi"] h1 em {
+  font-family: "Times New Roman", serif;
+  letter-spacing: -0.035em;
+}

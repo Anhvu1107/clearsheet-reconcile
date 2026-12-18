@@ -1,9 +1,0 @@
-[
-  {
-    "slug": "clearsheet-reconcile",
-    "name": "Clearsheet",
-    "key": "ledger",
-    "description": "A bank reconciliation workbench with CSV import, conservative matching and manual allocation.",
-    "source": "https://github.com/Anhvu1107/clearsheet-reconcile"
-  }
-]

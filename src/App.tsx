@@ -1,3 +1,4 @@
+import { useCanEdit } from "./AccountPanel";
 import type { Props } from "./main";
 
 import { useState } from "react";
@@ -19,6 +20,7 @@ import {
 const usd = (n: number) =>
   (n / 100).toLocaleString("en-US", { style: "currency", currency: "USD" });
 export default function App({ state, send, saving }: Props) {
+  const readOnly = !useCanEdit();
   const [filter, set] = useState("All payments");
   const [open, show] = useState(false);
   const [csv, edit] = useState("id,ref,amount\nBNK-908,INV-417,1320.00");
@@ -71,7 +73,11 @@ export default function App({ state, send, saving }: Props) {
             <Import />
             Import CSV
           </button>
-          <button className="primary" onClick={() => send({ type: "match" })}>
+          <button
+            disabled={readOnly || saving}
+            className="primary"
+            onClick={() => send({ type: "match" })}
+          >
             <ScanLine />
             Auto-match
           </button>
@@ -113,7 +119,7 @@ export default function App({ state, send, saving }: Props) {
                 : preview?.error)}
           </p>
           <button
-            disabled={saving || !preview?.valid || !!problem}
+            disabled={readOnly || saving || !preview?.valid || !!problem}
             className="primary"
             onClick={async () => {
               if (await send({ type: "import", csv })) {
@@ -168,7 +174,7 @@ export default function App({ state, send, saving }: Props) {
           <div className="spread search">
             <input
               type="search"
-              disabled={saving}
+              disabled={readOnly || saving}
               aria-label="Search payments"
               value={query}
               onChange={(e) => search(e.target.value)}
@@ -248,7 +254,7 @@ export default function App({ state, send, saving }: Props) {
                       <td>
                         <select
                           aria-label={"Invoice for " + p.id}
-                          disabled={saving || !opts.length}
+                          disabled={readOnly || saving || !opts.length}
                           value={linked || ""}
                           onChange={(e) =>
                             send({

@@ -71,18 +71,17 @@ try {
       await click("Auto-match");
       await see("5 / 7");
       await click("Import CSV");
-      await page
-        .getByLabel("Choose CSV")
-        .setInputFiles({
-          name: "bank.csv",
-          mimeType: "text/csv",
-          buffer: Buffer.from(
-            "id,ref,amount\nBNK-908,INV-417,1320.00\nBNK-909,,24.03",
-          ),
-        });
+      await page.getByLabel("Choose CSV").setInputFiles({
+        name: "bank.csv",
+        mimeType: "text/csv",
+        buffer: Buffer.from(
+          "id,ref,amount\nBNK-908,INV-417,1320.00\nBNK-909,,24.03",
+        ),
+      });
       await see("2 new payments");
       await click("Add payments");
-      await see("BNK-908");
+      await page.locator("tbody b").filter({ hasText: "BNK-908" }).waitFor();
+      await see("9 visible");
       await page.getByLabel("Search payments").fill("BNK-909");
       await see("1 visible");
       await page.getByLabel("Search payments").fill("");

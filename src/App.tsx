@@ -18,7 +18,7 @@ import {
 } from "./domain";
 const usd = (n: number) =>
   (n / 100).toLocaleString("en-US", { style: "currency", currency: "USD" });
-export default function App({ state, send }: Props) {
+export default function App({ state, send, saving }: Props) {
   const [filter, set] = useState("All payments");
   const [open, show] = useState(false);
   const [csv, edit] = useState("id,ref,amount\nBNK-908,INV-417,1320.00");
@@ -113,7 +113,7 @@ export default function App({ state, send }: Props) {
                 : preview?.error)}
           </p>
           <button
-            disabled={!preview?.valid || !!problem}
+            disabled={saving || !preview?.valid || !!problem}
             className="primary"
             onClick={async () => {
               if (await send({ type: "import", csv })) {
@@ -168,6 +168,7 @@ export default function App({ state, send }: Props) {
           <div className="spread search">
             <input
               type="search"
+              disabled={saving}
               aria-label="Search payments"
               value={query}
               onChange={(e) => search(e.target.value)}
@@ -247,7 +248,7 @@ export default function App({ state, send }: Props) {
                       <td>
                         <select
                           aria-label={"Invoice for " + p.id}
-                          disabled={!opts.length}
+                          disabled={saving || !opts.length}
                           value={linked || ""}
                           onChange={(e) =>
                             send({

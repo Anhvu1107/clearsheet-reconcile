@@ -132,3 +132,41 @@ td select {
     overflow-wrap: anywhere;
   }
 }
+
+.search {
+  padding: 0 20px 12px;
+}
+.search input {
+  width: min(320px, 100%);
+  padding: 8px 10px;
+  font-size: 0.9rem;
+}
+.reason {
+  display: block;
+  font-size: 0.76rem;
+}
+.tabs .export {
+  margin-left: auto;
+  font-size: 0.83rem;
+}
+textarea {
+  resize: vertical;
+}
+td {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+td:nth-child(2) {
+  max-width: 215px;
+}
+@media (max-width: 740px) {
+  .tabs .export {
+    margin-left: 0;
+  }
+  .search {
+    padding: 0 16px 10px;
+  }
+  .reason {
+    font-size: 0.75rem;
+  }
+}

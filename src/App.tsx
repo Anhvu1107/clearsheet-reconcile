@@ -9,7 +9,13 @@ import {
   ArrowUpRight,
   Clock3,
 } from "lucide-react";
-import { invoices, report } from "./domain";
+import {
+  invoices,
+  report,
+  previewImport,
+  exportLedger,
+  explain,
+} from "./domain";
 const usd = (n: number) =>
   (n / 100).toLocaleString("en-US", { style: "currency", currency: "USD" });
 export default function App({ state, send }: Props) {
@@ -17,6 +23,31 @@ export default function App({ state, send }: Props) {
   const [open, show] = useState(false);
   const [csv, edit] = useState("id,ref,amount\nBNK-908,INV-417,1320.00");
   const stats = report(state);
+  const [query, search] = useState("");
+  const [problem, notice] = useState("");
+  const preview = open ? previewImport(state, csv) : null;
+  const visible = state.payments.filter(
+    (p) =>
+      (filter === "All payments" ||
+        Boolean(state.links[p.id]) === (filter === "Matched")) &&
+      [p.id, p.ref, state.links[p.id], explain(state, p)]
+        .join(" ")
+        .toLowerCase()
+        .includes(query.toLowerCase().trim()),
+  );
+  async function load(file?: File) {
+    if (!file) return;
+    if (file.size > 48000) {
+      notice("File too large. Choose a file under 48 KB.");
+      return;
+    }
+    try {
+      edit(await file.text());
+      notice("");
+    } catch {
+      notice("Unable to read that file.");
+    }
+  }
   return (
     <main className="stack">
       <header className="spread">
@@ -48,6 +79,20 @@ export default function App({ state, send }: Props) {
       </div>
       {open && (
         <div className="panel stack">
+          <div className="spread">
+            <input
+              aria-label="Choose CSV"
+              type="file"
+              accept=".csv,text/csv"
+              onChange={(e) => void load(e.target.files?.[0])}
+            />
+            <a
+              download="sample.csv"
+              href="data:text/csv,id%2Cref%2Camount%0ABNK-908%2CINV-417%2C1320.00"
+            >
+              Sample CSV ↓
+            </a>
+          </div>
           <label htmlFor="csv">
             Paste CSV with unquoted fields. Use unique payment IDs and decimal
             amounts.
@@ -56,13 +101,24 @@ export default function App({ state, send }: Props) {
             id="csv"
             rows={4}
             value={csv}
-            onChange={(e) => edit(e.target.value)}
+            onChange={(e) => {
+              notice("");
+              edit(e.target.value);
+            }}
           />
+          <p role="status">
+            {problem ||
+              (preview?.valid
+                ? preview.count + " new payments · " + usd(preview.cents)
+                : preview?.error)}
+          </p>
           <button
+            disabled={!preview?.valid || !!problem}
             className="primary"
             onClick={async () => {
               if (await send({ type: "import", csv })) {
                 show(false);
+                search("");
                 set("All payments");
               }
             }}
@@ -97,7 +153,34 @@ export default function App({ state, send }: Props) {
               {f}
             </button>
           ))}
+          <a
+            className="button export"
+            download="ledger.csv"
+            href={
+              "data:text/csv;charset=utf-8," +
+              encodeURIComponent(exportLedger(state))
+            }
+          >
+            Export ledger ↓
+          </a>
         </div>
+        {filter !== "Invoices" && (
+          <div className="spread search">
+            <input
+              type="search"
+              aria-label="Search payments"
+              value={query}
+              onChange={(e) => search(e.target.value)}
+              placeholder="Find a payment or reference"
+            />
+            <small>
+              {visible.length} visible · {stats.pending} pending
+            </small>
+          </div>
+        )}
+        {filter !== "Invoices" && !visible.length && (
+          <p className="note">No payments match this view.</p>
+        )}
         <div className="scroll">
           {filter === "Invoices" ? (
             <table>
@@ -136,58 +219,57 @@ export default function App({ state, send }: Props) {
                 </tr>
               </thead>
               <tbody>
-                {state.payments
-                  .filter(
-                    (p) =>
-                      filter === "All payments" ||
-                      Boolean(state.links[p.id]) === (filter === "Matched"),
-                  )
-                  .map((p) => {
-                    const linked = state.links[p.id];
-                    const opts = invoices.filter(
-                      (i) =>
-                        i.cents === p.cents &&
-                        (!Object.values(state.links).includes(i.ref) ||
-                          linked === i.ref),
-                    );
-                    return (
-                      <tr key={p.id}>
-                        <td>
-                          <b>{p.id}</b>
-                        </td>
-                        <td>{p.ref || "—"}</td>
-                        <td>{usd(p.cents)}</td>
-                        <td>
-                          <span className={"pill " + (linked ? "ok" : "")}>
-                            {linked ? "Matched" : "Review"}
-                          </span>
-                        </td>
-                        <td>
-                          <select
-                            aria-label={"Invoice for " + p.id}
-                            disabled={!opts.length}
-                            value={linked || ""}
-                            onChange={(e) =>
-                              send({
-                                type: "assign",
-                                id: p.id,
-                                ref: e.target.value,
-                              })
-                            }
-                          >
-                            <option value="">
-                              {opts.length ? "Unassigned" : "No equal amount"}
+                {visible.map((p) => {
+                  const linked = state.links[p.id];
+                  const opts = invoices.filter(
+                    (i) =>
+                      i.cents === p.cents &&
+                      (!Object.values(state.links).includes(i.ref) ||
+                        linked === i.ref),
+                  );
+                  return (
+                    <tr key={p.id}>
+                      <td>
+                        <b>{p.id}</b>
+                      </td>
+                      <td>
+                        {p.ref || "—"}
+                        {!linked && (
+                          <small className="reason">{explain(state, p)}</small>
+                        )}
+                      </td>
+                      <td>{usd(p.cents)}</td>
+                      <td>
+                        <span className={"pill " + (linked ? "ok" : "")}>
+                          {linked ? "Matched" : "Review"}
+                        </span>
+                      </td>
+                      <td>
+                        <select
+                          aria-label={"Invoice for " + p.id}
+                          disabled={!opts.length}
+                          value={linked || ""}
+                          onChange={(e) =>
+                            send({
+                              type: "assign",
+                              id: p.id,
+                              ref: e.target.value,
+                            })
+                          }
+                        >
+                          <option value="">
+                            {opts.length ? "Unassigned" : "No equal amount"}
+                          </option>
+                          {opts.map((i) => (
+                            <option key={i.ref} value={i.ref}>
+                              {i.ref} · {i.name}
                             </option>
-                            {opts.map((i) => (
-                              <option key={i.ref} value={i.ref}>
-                                {i.ref} · {i.name}
-                              </option>
-                            ))}
-                          </select>
-                        </td>
-                      </tr>
-                    );
-                  })}
+                          ))}
+                        </select>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           )}

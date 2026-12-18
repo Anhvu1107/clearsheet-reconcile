@@ -6,9 +6,9 @@ A bank reconciliation workbench with CSV import, conservative matching and manua
 
 ![Clearsheet running with sample data](docs/preview.png)
 
-## Try it
+## Resolve an ambiguous payment
 
-Run **Auto-match**, review BNK-903 and compare the two equal-value invoices. Import the prefilled CSV to resolve INV-417.
+Select Auto-match. Five of seven payments now match. Search for BNK-903. Two invoices share its amount. Allocate INV-415 manually, then inspect the exported ledger.
 
 The GitHub Pages demo stores sample data in your browser. Use **Reset demo** to restore the starting state. Run the server below to try the API and SQLite persistence.
 
@@ -17,6 +17,12 @@ The GitHub Pages demo stores sample data in your browser. Use **Reset demo** to 
 Matching requires a unique open payment with an exact reference and amount. A human can allocate an equal-value payment or undo it. Decimal strings become integer cents without passing through floating-point currency arithmetic.
 
 The sandbox uses a fixed USD invoice list and up to 500 payments. CSV uses three unquoted columns, a header and at most 100 rows per import. Partial payments are out of scope.
+
+### Engineering notes
+
+The file picker and clipboard input share a preview that checks the entire batch against existing IDs. A duplicate rejects the batch before the UI can add a single payment. Review reasons distinguish ambiguous, missing and mismatched references.
+
+The reader accepts a deliberately small three-column CSV format without quoted fields. Amounts are positive with at most two decimals. Each payment can settle one equal-value invoice. Use synthetic records only.
 
 ## Run locally
 
@@ -56,6 +62,24 @@ Send the following JSON to `POST /api/ledger` with `Content-Type: application/js
 
 [React](src/App.tsx) shares the TypeScript rules with the server. The connected UI checks for changes every five seconds while visible. The standalone browser demo uses local storage and cannot provide SQLite transaction guarantees.
 
+### Another scenario
+
+The following command body demonstrates a manual allocation. Clear the ref field to release it.
+
+```json
+{
+  "type": "assign",
+  "id": "BNK-903",
+  "ref": "INV-415"
+}
+```
+
+### Lost responses and concurrent edits
+
+The [browser client](src/workspace.ts) attaches an `Idempotency-Key` to a write. The server stores a fingerprint of the parsed payload and its committed version in the same transaction as the state. If the HTTP response disappears, the client retries once with the original key and payload. A replay returns the **latest** state plus `Idempotency-Replayed: true` and the original `Committed-Version`. Reusing a key with a different command returns 409. A rejected operation consumes no key.
+
+For a manual check, send the first POST twice with the same version and `Idempotency-Key: test-run-001`. Inspect `GET /api/ledger/history` and verify that the command appears once. When sending a new edit, use a fresh key and the latest version.
+
 ## Verification
 
 ```sh
@@ -65,9 +89,10 @@ npx playwright-core install chromium
 npm run test:browser
 ```
 
-The tests exercise the domain rules, competing updates, rollback and reopening a file-backed database. The browser check starts a temporary server and exercises the built UI at 1360 and 390 pixels. Use `npm run dev:demo` to iterate on the standalone version.
+The tests exercise the domain rules, competing updates, rollback and reopening a file-backed database. The browser check starts a temporary server and exercises the built UI at 1360 and 390 pixels. The connected check deliberately drops a successful POST response and verifies a single replay. The demo check corrupts one storage entry, reloads, then verifies that recovery preserves unrelated browser data.
+
+Run `npm run demo` to produce `demo-dist/` independently of the connected build in `dist/`. Set `TEST_DEMO=1` when running `npm run test:browser` against the standalone build. Use `npm run dev:demo` for development. On browsers with the Web Locks API, tabs serialize local writes. Other browsers rely on a best-effort revision check.
 
 ## Scope
 
 This is a local, single-workspace portfolio app with synthetic data. The API binds to loopback and has no user authentication. Each revision stores a whole snapshot for straightforward recovery and inspection. For a shared deployment, add identity and permissions, normalize growing collections and define a retention policy before exposing the service.
-

@@ -10,18 +10,41 @@ const browser = await chromium.launch(
 try {
   for (const width of [1360, 390]) {
     const app = createApi();
-    await app.register(serve, { root: resolve("dist") });
+    await app.register(serve, {
+      root: resolve(process.env.TEST_DEMO ? "demo-dist" : "dist"),
+    });
     const local = await app.listen({ host: "127.0.0.1", port: 0 });
     const page = await browser.newPage({ viewport: { width, height: 900 } });
     try {
       page.setDefaultTimeout(5500);
       const errors = [];
+      const demo = Boolean(process.env.TEST_DEMO);
+      const storageKey = "clearsheet-reconcile:v1";
+      let dropped = false;
+      let repeats = 0;
+      if (!demo) {
+        // Discard the first success after the server has committed. Require a safe replay.
+        await page.route("**/api/ledger", async (route) => {
+          if (route.request().method() !== "POST" || dropped)
+            return route.continue();
+          const res = await route.fetch();
+          assert.equal(res.status(), 200);
+          dropped = true;
+          return route.abort("failed");
+        });
+        page.on("response", (r) => {
+          if (r.headers()["idempotency-replayed"] === "true") repeats++;
+        });
+      }
       page.on("pageerror", (e) => errors.push(e.message));
       page.on("response", (r) => {
         if (r.status() >= 400) errors.push(r.url() + " " + r.status());
       });
       await page.goto(process.env.DEMO_URL || local, { timeout: 30000 });
       await page.locator("h1").waitFor();
+      await page
+        .getByText(demo ? "Local demo" : "Connected · SQLite", { exact: false })
+        .waitFor();
       await page.evaluate(() => document.fonts.ready);
       const layout = async () =>
         assert.ok(
@@ -48,11 +71,54 @@ try {
       await click("Auto-match");
       await see("5 / 7");
       await click("Import CSV");
+      await page
+        .getByLabel("Choose CSV")
+        .setInputFiles({
+          name: "bank.csv",
+          mimeType: "text/csv",
+          buffer: Buffer.from(
+            "id,ref,amount\nBNK-908,INV-417,1320.00\nBNK-909,,24.03",
+          ),
+        });
+      await see("2 new payments");
       await click("Add payments");
       await see("BNK-908");
+      await page.getByLabel("Search payments").fill("BNK-909");
+      await see("1 visible");
+      await page.getByLabel("Search payments").fill("");
+      await page.getByLabel("Invoice for BNK-903").selectOption("INV-415");
+      await see("6 / 9");
       await click("Invoices");
       await see("Aster Design");
       await layout();
+      await page.locator("[aria-busy=false]").waitFor();
+      if (!demo) {
+        assert.equal(dropped, true);
+        assert.equal(repeats, 1);
+      }
+      const revision = await page.locator("footer span").innerText();
+      assert.match(revision, /v[1-9]/);
+      await page.reload();
+      await page.getByText(revision, { exact: true }).waitFor();
+      if (demo) {
+        await page.evaluate((key) => {
+          localStorage.setItem("other-sample", "kept");
+          localStorage.setItem(key, JSON.stringify({ version: 1, state: {} }));
+        }, storageKey);
+        await page.reload();
+        await see("Cannot read saved data");
+        page.once("dialog", (d) => d.accept());
+        await click("Reset demo");
+        await page.locator("h1").waitFor();
+        assert.equal(
+          await page.evaluate(() => localStorage.getItem("other-sample")),
+          "kept",
+        );
+        assert.equal(
+          await page.evaluate((key) => localStorage.getItem(key), storageKey),
+          null,
+        );
+      }
       assert.deepEqual(errors, []);
       console.log("Passed at " + width + "px");
     } finally {

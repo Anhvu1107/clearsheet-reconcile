@@ -35,3 +35,36 @@ test("repeating automatic matching preserves manual choices", () => {
   assert.equal(m.links["BNK-903"], "INV-415");
   assert.deepEqual(d.apply(m, { type: "match" }, 3), m);
 });
+
+test("stored snapshots reject malformed state", () => {
+  assert.ok(d.savedState.safeParse(d.initial).success);
+  assert.equal(d.savedState.safeParse({}).success, false);
+});
+
+test("preview catches duplicates before the ledger changes", () => {
+  assert.equal(
+    d.previewImport(d.initial, "id,ref,amount\nBNK-901,,25").valid,
+    false,
+  );
+  assert.deepEqual(d.previewImport(d.initial, "id,ref,amount\nZ,,2.59"), {
+    valid: true,
+    count: 1,
+    cents: 259,
+  });
+});
+test("export preserves cents and prevents reference formulas", () => {
+  const ledger = d.apply(
+    d.initial,
+    { type: "import", csv: "id,ref,amount\nX,=2+2,12.40" },
+    1,
+  );
+  assert.ok(d.exportLedger(ledger).includes("'=2+2"));
+  assert.ok(d.exportLedger(ledger).includes(",12.40,"));
+});
+test("review reasons distinguish a bad amount from a missing reference", () => {
+  assert.equal(
+    d.explain(d.initial, d.initial.payments[2]),
+    "Missing reference",
+  );
+  assert.equal(d.explain(d.initial, d.initial.payments[6]), "Amount differs");
+});

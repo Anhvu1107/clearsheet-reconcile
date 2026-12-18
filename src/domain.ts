@@ -104,3 +104,66 @@ export const report = (s: State) => ({
     0,
   ),
 });
+
+// Validate persisted data before it reaches a view.
+export const savedState = z.object({
+  payments: z.array(payment).max(500),
+  links: z.record(z.string(), z.string()),
+});
+
+export function previewImport(s: State, csv: string) {
+  try {
+    const cmd = schema.parse({ type: "import", csv });
+    const newRows = apply(s, cmd, 0).payments.slice(s.payments.length);
+    return {
+      valid: true as const,
+      count: newRows.length,
+      cents: newRows.reduce((sum, p) => sum + p.cents, 0),
+    };
+  } catch (e) {
+    return {
+      valid: false as const,
+      error:
+        e instanceof RangeError ? e.message : "Use at most 12,000 characters.",
+    };
+  }
+}
+export function explain(s: State, p: Payment) {
+  if (s.links[p.id]) return "Allocated to " + s.links[p.id];
+  const exact = invoices.find((i) => i.ref === p.ref);
+  if (!p.ref) return "Missing reference";
+  if (!exact) return "Unknown reference";
+  if (exact.cents !== p.cents) return "Amount differs";
+  if (Object.values(s.links).includes(exact.ref)) return "Invoice already paid";
+  if (
+    s.payments.some(
+      (x) =>
+        x !== p &&
+        x.id !== p.id &&
+        !s.links[x.id] &&
+        x.ref === p.ref &&
+        x.cents === p.cents,
+    )
+  )
+    return "Multiple candidates";
+  return "Exact match available";
+}
+export function exportLedger(s: State) {
+  // Quote fields and force formula-like input to text when opened in a spreadsheet.
+  function field(value: string) {
+    const safe = /^[=+@-]/.test(value.trimStart()) ? "'" + value : value;
+    return '"' + safe.replaceAll('"', '""') + '"';
+  }
+  return [
+    "bank_id,reference,amount_usd,invoice,status",
+    ...s.payments.map((p) =>
+      [
+        field(p.id),
+        field(p.ref),
+        (p.cents / 100).toFixed(2),
+        field(s.links[p.id] ?? ""),
+        field(explain(s, p)),
+      ].join(","),
+    ),
+  ].join("\r\n");
+}

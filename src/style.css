@@ -1,0 +1,134 @@
+header {
+  padding-bottom: 18px;
+  border-bottom: 1px solid #d5dae4;
+}
+.intro {
+  padding: 15px 0;
+}
+.intro p {
+  margin-top: 6px;
+}
+.stats {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr 1fr;
+  gap: 16px;
+}
+.stats .panel:first-child {
+  background: linear-gradient(110deg, #1b3288, #3759db);
+  color: white;
+}
+.stats .spread {
+  font-weight: 550;
+  font-size: 0.95rem;
+}
+.stats strong {
+  display: block;
+  font-size: clamp(1.6rem, 3vw, 2.18rem);
+  margin-top: 16px;
+}
+.stats svg {
+  width: 21px;
+}
+.ledger {
+  padding: 0;
+  overflow: hidden;
+}
+.tabs {
+  padding: 16px 20px;
+  gap: 6px;
+}
+.tabs button {
+  border: none;
+  color: var(--mute);
+  padding: 8px 12px;
+}
+.tabs button[aria-pressed="true"] {
+  background: var(--tint);
+  color: var(--accent);
+}
+th,
+td {
+  padding: 11px 24px;
+}
+th {
+  background: #f8f9fc;
+}
+.pill {
+  background: #fff3da;
+  color: #8c5807;
+}
+.ok {
+  color: #0c704b;
+  background: #e1f7ed;
+}
+td select {
+  font-size: 0.9rem;
+  width: 240px;
+  padding: 7px 9px;
+}
+.note {
+  display: block;
+  padding: 16px 24px;
+  border-top: 1px solid var(--line);
+}
+@media (max-width: 700px) {
+  .stats {
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .stats .panel:first-child {
+    grid-column: span 2;
+  }
+  .stats svg {
+    display: none;
+  }
+  .stats .spread {
+    font-size: 13px;
+  }
+  .tabs {
+    padding: 10px;
+  }
+  .tabs button {
+    font-size: 0.8rem;
+  }
+  td,
+  th {
+    padding: 11px 14px;
+  }
+  .ledger {
+    padding: 0;
+  }
+  .intro .row {
+    margin-top: 10px;
+  }
+}
+@media (max-width: 700px) {
+  .ledger thead {
+    display: none;
+  }
+  .ledger tr {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 9px;
+    padding: 16px;
+    border-top: 1px solid var(--line);
+  }
+  .ledger td {
+    border: none;
+    padding: 0;
+  }
+  .ledger td:nth-child(even) {
+    text-align: right;
+    color: var(--mute);
+  }
+  .ledger td:last-child:nth-child(5) {
+    grid-column: 1/-1;
+  }
+  .ledger select {
+    width: 100%;
+  }
+  .ledger td {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
